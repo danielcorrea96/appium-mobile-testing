@@ -16,7 +16,8 @@ La app bajo prueba es [ApiDemos](https://github.com/appium/android-apidemos) (la
 - Formularios nativos (texto, checkbox, radio, toggle), diálogos de alerta y navegación con scroll.
 - Configuración por capas (`-D` > variables de entorno > `.properties`) y el mismo test en local o en la nube.
 - CI con emulador Android, informe de Serenity y log de Appium como artefactos.
-- Tests unitarios de la configuración que corren sin dispositivo.
+- Tests unitarios de la configuración y tests de arquitectura (ArchUnit) que corren sin dispositivo.
+- Convenciones documentadas en [docs/CONVENTIONS.md](docs/CONVENTIONS.md) y comprobadas en CI (Spotless + ArchUnit).
 
 ## Stack
 
@@ -77,10 +78,10 @@ appium driver install uiautomator2
 
 ## Cómo ejecutar
 
-**Tests unitarios** (no necesitan dispositivo):
+**Formato, tests unitarios y de arquitectura** (no necesitan dispositivo):
 
 ```bash
-./gradlew test
+./gradlew spotlessCheck test   # ./gradlew spotlessApply corrige el formato
 ```
 
 **Tests end-to-end en un emulador o dispositivo local:**
@@ -134,12 +135,14 @@ En GitHub Actions se publica como artefacto (`serenity-report-api-34`), junto co
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `ci.yml` | push a `master`, PR, manual | Compila y pasa los tests unitarios; después levanta un emulador Android API 34, arranca Appium 4 y ejecuta los E2E |
+| `ci.yml` | push a `master`, PR, manual | Comprueba formato, tests unitarios y de arquitectura; después levanta un emulador Android API 34, arranca Appium 4 y ejecuta los E2E |
 | `browserstack.yml` | push a `master`, PR, manual (con dispositivo y versión a elegir) | Sube el APK y ejecuta los E2E en un dispositivo real. Se omite si el repositorio no tiene los secretos `BROWSERSTACK_USERNAME` y `BROWSERSTACK_ACCESS_KEY` |
 
 ## Añadir un test nuevo
 
+Las reglas completas están en [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
+
 1. Localizadores de la pantalla en `screens/` (preferir `AppiumBy.accessibilityId` o `AppiumBy.id`).
 2. Acciones del usuario como `Task` en `tasks/`; si necesitas un gesto o comando nativo, una `Interaction` en `interactions/`.
 3. Verificaciones como `Question` en `questions/`.
-4. Una clase en `tests/` que extienda `MobileTest`.
+4. Una clase en `tests/` que extienda `MobileTest`, con etiqueta `smoke` o `regression` y estructura Given / When / Then.

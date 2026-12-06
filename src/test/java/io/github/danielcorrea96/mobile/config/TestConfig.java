@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
@@ -42,7 +43,7 @@ public final class TestConfig {
     }
 
     private static Properties readProperties(ExecutionEnvironment execution) {
-        String resource = "/config/" + execution.name().toLowerCase() + ".properties";
+        String resource = "/config/" + execution.name().toLowerCase(Locale.ROOT) + ".properties";
         Properties props = new Properties();
         try (InputStream in = TestConfig.class.getResourceAsStream(resource)) {
             if (in != null) {
@@ -56,7 +57,7 @@ public final class TestConfig {
 
     /** {@code bs.buildName} -> {@code BS_BUILD_NAME}; {@code hub.url} -> {@code HUB_URL}. */
     static String toEnvKey(String key) {
-        return key.replaceAll("([a-z])([A-Z])", "$1_$2").replace('.', '_').toUpperCase();
+        return key.replaceAll("([a-z])([A-Z])", "$1_$2").replace('.', '_').toUpperCase(Locale.ROOT);
     }
 
     private static String lookup(String key, Properties sys, Map<String, String> env) {

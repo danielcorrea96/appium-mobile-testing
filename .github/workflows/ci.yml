@@ -19,11 +19,11 @@ env:
 
 jobs:
   build:
-    name: Compilación y tests unitarios
+    name: Formato, unitarios y arquitectura
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-java@v5
         with:
@@ -32,8 +32,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Tests unitarios
-        run: ./gradlew test
+      - name: Formato, tests unitarios y de arquitectura
+        run: ./gradlew spotlessCheck test
 
   android-emulator:
     name: E2E Android (emulador API ${{ matrix.api-level }})
@@ -45,7 +45,7 @@ jobs:
       matrix:
         api-level: [34]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-java@v5
         with:
@@ -54,7 +54,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
 

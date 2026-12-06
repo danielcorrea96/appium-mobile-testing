@@ -2,13 +2,12 @@ package io.github.danielcorrea96.mobile.tasks;
 
 import io.github.danielcorrea96.mobile.interactions.ScrollTo;
 import io.github.danielcorrea96.mobile.screens.MenuScreen;
+import java.util.List;
 import net.serenitybdd.annotations.Step;
 import net.serenitybdd.screenplay.Actor;
 import net.serenitybdd.screenplay.Task;
 import net.serenitybdd.screenplay.Tasks;
 import net.serenitybdd.screenplay.actions.Click;
-
-import java.util.List;
 
 /** Navega por los menús de ApiDemos, por ejemplo: Views > Controls > 1. Light Theme. */
 public class NavigateTo implements Task {

@@ -1,6 +1,7 @@
 plugins {
     java
     alias(libs.plugins.serenity)
+    alias(libs.plugins.spotless)
 }
 
 group = "io.github.danielcorrea96"
@@ -16,6 +17,18 @@ repositories {
     mavenCentral()
 }
 
+// Formato mínimo (ver docs/CONVENTIONS.md): ./gradlew spotlessApply lo corrige, spotlessCheck lo verifica en CI.
+spotless {
+    java {
+        target("src/**/*.java")
+        importOrder()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        leadingTabsToSpaces(4)
+        endWithNewline()
+    }
+}
+
 dependencies {
     testImplementation(platform(libs.serenity.bom))
     testImplementation(platform(libs.junit.bom))
@@ -26,6 +39,7 @@ dependencies {
     testImplementation(libs.appium.java.client)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertj.core)
+    testImplementation(libs.archunit.junit5)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.slf4j.simple)
 }
@@ -55,9 +69,9 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-// Tests unitarios: no necesitan dispositivo ni servidor Appium.
+// Tests unitarios y de arquitectura: no necesitan dispositivo ni servidor Appium.
 tasks.test {
-    description = "Ejecuta los tests unitarios (sin dispositivo)."
+    description = "Ejecuta los tests unitarios y de arquitectura (sin dispositivo)."
     useJUnitPlatform { excludeTags("android") }
 }
 

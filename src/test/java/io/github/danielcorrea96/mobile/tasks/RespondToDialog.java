@@ -1,14 +1,14 @@
 package io.github.danielcorrea96.mobile.tasks;
 
+import static io.github.danielcorrea96.mobile.screens.AlertDialogsScreen.DIALOG_CANCEL;
+import static io.github.danielcorrea96.mobile.screens.AlertDialogsScreen.DIALOG_OK;
+
 import net.serenitybdd.annotations.Step;
 import net.serenitybdd.screenplay.Actor;
 import net.serenitybdd.screenplay.Task;
 import net.serenitybdd.screenplay.Tasks;
 import net.serenitybdd.screenplay.actions.Click;
 import net.serenitybdd.screenplay.targets.Target;
-
-import static io.github.danielcorrea96.mobile.screens.AlertDialogsScreen.DIALOG_CANCEL;
-import static io.github.danielcorrea96.mobile.screens.AlertDialogsScreen.DIALOG_OK;
 
 /** Acepta o cancela el diálogo abierto. */
 public class RespondToDialog implements Task {

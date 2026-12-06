@@ -1,8 +1,8 @@
 package io.github.danielcorrea96.mobile.interactions;
 
-import net.thucydides.core.webdriver.WebDriverFacade;
 import net.serenitybdd.screenplay.Actor;
 import net.serenitybdd.screenplay.abilities.BrowseTheWeb;
+import net.thucydides.core.webdriver.WebDriverFacade;
 import org.openqa.selenium.WebDriver;
 
 /** Devuelve el driver de Appium real del actor (sin el proxy de Serenity). */
