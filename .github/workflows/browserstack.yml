@@ -70,7 +70,7 @@ jobs:
 
       - name: Publicar informe Serenity
         if: always() && steps.creds.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: serenity-report-browserstack
           path: target/site/serenity/

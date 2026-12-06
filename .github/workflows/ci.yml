@@ -102,7 +102,7 @@ jobs:
 
       - name: Publicar informe Serenity
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: serenity-report-api-${{ matrix.api-level }}
           path: target/site/serenity/
@@ -111,7 +111,7 @@ jobs:
 
       - name: Publicar resultados JUnit y log de Appium
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: test-results-api-${{ matrix.api-level }}
           path: |
