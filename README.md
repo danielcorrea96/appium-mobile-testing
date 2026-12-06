@@ -1,167 +1,148 @@
-# GradleAppium
+# appium-mobile-testing
 
-Modern Appium + Serenity BDD test automation project using the **Screenplay Pattern** with **JUnit 5**.
+[![CI](https://github.com/danielcorrea96/appium-mobile-testing/actions/workflows/ci.yml/badge.svg)](https://github.com/danielcorrea96/appium-mobile-testing/actions/workflows/ci.yml)
+[![BrowserStack](https://github.com/danielcorrea96/appium-mobile-testing/actions/workflows/browserstack.yml/badge.svg)](https://github.com/danielcorrea96/appium-mobile-testing/actions/workflows/browserstack.yml)
 
-## Technologies
+Automatización de pruebas móviles **Android** con **Appium 4**, **Java 21** y **Serenity BDD Screenplay**.
+Los tests se ejecutan en un emulador dentro de GitHub Actions y, opcionalmente, en dispositivos reales de **BrowserStack**.
 
-| Component | Version |
+La app bajo prueba es [ApiDemos](https://github.com/appium/android-apidemos) (la app de ejemplo oficial de Appium, licencia Apache-2.0). No se versiona en el repositorio: se descarga con un script.
+
+## Qué demuestra
+
+- Screenplay con capas separadas: **screens** (los page objects: solo localizadores), **tasks**, **interactions** y **questions**.
+- Localizadores estables por `accessibility id` e `id` de recurso, sin XPath.
+- Gestos nativos con comandos `mobile:` del driver UiAutomator2 (scroll hasta un elemento).
+- Formularios nativos (texto, checkbox, radio, toggle), diálogos de alerta y navegación con scroll.
+- Configuración por capas (`-D` > variables de entorno > `.properties`) y el mismo test en local o en la nube.
+- CI con emulador Android, informe de Serenity y log de Appium como artefactos.
+- Tests unitarios de la configuración y tests de arquitectura (ArchUnit) que corren sin dispositivo.
+- Convenciones documentadas en [docs/CONVENTIONS.md](docs/CONVENTIONS.md) y comprobadas en CI (Spotless + ArchUnit).
+
+## Stack
+
+| Componente | Versión |
 |---|---|
-| **Gradle** | 8.5 |
-| **Java** | 17 (Temurin) |
-| **Appium** | 2.19.0 |
-| **Appium Java Client** | 10.1.1 |
-| **Serenity BDD** | 5.3.9 |
-| **JUnit 5** | 6.0.3 |
-| **AssertJ** | 3.27.3 |
-| **UiAutomator2** | 4.2.5 |
+| Java | 21 (toolchain de Gradle) |
+| Gradle | 9.9 (Kotlin DSL + version catalog) |
+| Appium server | 4.0 |
+| Driver UiAutomator2 | 10.5 |
+| Appium java-client | 11.1 |
+| Serenity BDD (Screenplay + JUnit 5) | 5.4 |
+| JUnit | 6.1 |
 
-## Architecture
-
-This project follows the **Screenplay Pattern** for test automation:
+## Estructura
 
 ```
-src/test/java/com/appium/
-├── AppTest.java              # Main test class (JUnit 5)
-├── tasks/
-│   └── PerformSum.java      # Screenplay Task (user action)
-├── ui/
-│   └── CalculatorPage.java  # Screen Object (element definitions)
-└── questions/
-    └── TheResult.java       # Screenplay Question (assertion)
+src/test/java/io/github/danielcorrea96/mobile/
+├── config/        # Creación del driver: local o BrowserStack, y lectura de configuración
+├── screens/       # Page objects: localizadores de cada pantalla (Target)
+├── interactions/  # Acciones de bajo nivel: ocultar teclado, scroll nativo
+├── tasks/         # Acciones de negocio: navegar por menús, rellenar formularios, responder diálogos
+├── questions/     # Lo que el actor consulta para verificar: texto, checked, visible
+└── tests/         # Tests JUnit 5 (etiqueta "android")
+src/test/resources/
+├── config/local.properties         # Emulador + Appium en localhost
+├── config/browserstack.properties  # BrowserStack App Automate
+└── serenity.conf
+scripts/
+├── download-app.sh         # Descarga ApiDemos-debug.apk en apps/
+├── run-android-tests.sh    # Arranca Appium y lanza los tests (CI y local)
+└── upload-browserstack.sh  # Sube el APK a BrowserStack con custom_id=ApiDemos
 ```
 
-### Screenplay Pattern Elements
+Un test se lee como el comportamiento del usuario:
 
-- **Actor** — Represents a user/persona executing the scenario
-- **Task** — Encapsulates a user action (e.g., `PerformSum`)
-- **Question** — Encapsulates a verification/assertion (e.g., `TheResult`)
-- **Target** — Defines UI element locators (e.g., `CalculatorPage.BUTTON_2`)
-- **Ability** — Represents a capability the Actor possesses (e.g., `BrowseTheWeb`)
-
-## Prerequisites
-
-### Required Tools
-
-- **Java 17+** (Temurin recommended)
-- **Node.js** 18+
-- **Android SDK** (API 35+)
-- **Appium 2.x**
-- **Android Emulator** or physical device
-
-### Setup
-
-1. **Install Java 17:**
-   ```bash
-   brew install --cask temurin@17
-   export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-   ```
-
-2. **Install Appium:**
-   ```bash
-   npm install -g appium
-   appium driver install uiautomator2
-   ```
-
-3. **Start the Android Emulator:**
-   ```bash
-   emulator -avd Medium_Phone_API_36.0 -no-window &
-   adb devices  # verify device is connected
-   ```
-
-4. **Verify environment:**
-   ```bash
-   java -version
-   appium --version
-   adb devices
-   ```
-
-## Project Structure
-
-```
-GradleAppium/
-├── build.gradle              # Gradle build configuration
-├── settings.gradle            # Project settings
-├── gradle.properties          # Build properties
-├── gradle/wrapper/           # Gradle wrapper (8.5)
-├── appium.config.json         # Appium 2.x configuration
-├── calculadora.apk            # Android Calculator APK
-├── src/test/java/com/appium/ # Test source code
-│   ├── AppTest.java
-│   ├── tasks/
-│   ├── ui/
-│   └── questions/
-└── README.md
+```java
+tester.attemptsTo(
+        NavigateTo.theMenu("Views", "Controls", "1. Light Theme"),
+        FillControlsForm.withText("Hola Appium")
+);
+tester.should(
+        seeThat(textOf(TEXT_FIELD), equalTo("Hola Appium")),
+        seeThat(isChecked(CHECKBOX_1), is(true))
+);
 ```
 
-## Running Tests
+## Requisitos para ejecutar en local
 
-### Start the emulator (if not running):
+- JDK 21
+- Node.js 22 o 24
+- Android SDK con un emulador creado (o un móvil con depuración USB) visible en `adb devices`
+- Appium 4 y el driver UiAutomator2:
+
 ```bash
-emulator -avd Medium_Phone_API_36.0 -no-window &
+npm install -g appium@4
+appium driver install uiautomator2
 ```
 
-### Run all tests:
+## Cómo ejecutar
+
+**Formato, tests unitarios y de arquitectura** (no necesitan dispositivo):
+
 ```bash
-./gradlew test
+./gradlew spotlessCheck test   # ./gradlew spotlessApply corrige el formato
 ```
 
-### Run a specific test:
+**Tests end-to-end en un emulador o dispositivo local:**
+
 ```bash
-./gradlew test --tests "com.appium.AppTest"
+# 1. Arranca tu emulador (Android Studio > Device Manager, o `emulator -avd <nombre>`)
+# 2. Todo en uno: descarga el APK, arranca Appium y ejecuta los tests
+./scripts/run-android-tests.sh
+
+# O paso a paso, con Appium ya arrancado en otra terminal (`appium`):
+./scripts/download-app.sh
+./gradlew androidTest
 ```
 
-### Run with Serenity reports:
+**Tests en BrowserStack:**
+
 ```bash
-./gradlew test aggregate
-# Reports generated in: target/site/serenity/
+cp .env.example .env    # rellena tu usuario y access key
+set -a; source .env; set +a
+./scripts/upload-browserstack.sh
+./gradlew androidTest -Dexecution=browserstack -DdeviceName="Samsung Galaxy S24" -DplatformVersion=14.0
 ```
 
-### Clean build:
+**Ejecutar un solo test:**
+
 ```bash
-./gradlew clean test
+./gradlew androidTest --tests "*AlertDialogTest"
 ```
 
-## Cross-Platform (Android + iOS)
+## Configuración
 
-To extend this project for iOS:
+Cada valor se busca en este orden: propiedad `-D` → variable de entorno → `src/test/resources/config/<execution>.properties` → valor por defecto.
 
-1. **Install xcuitest driver:**
-   ```bash
-   appium driver install xcuitest
-   ```
+| Propiedad | Variable de entorno | Ejemplo |
+|---|---|---|
+| `execution` | `EXECUTION` | `local` (por defecto) o `browserstack` |
+| `hub.url` | `HUB_URL` | `http://127.0.0.1:4723` |
+| `deviceName` | `DEVICE_NAME` | `Google Pixel 8` |
+| `platformVersion` | `PLATFORM_VERSION` | `14.0` |
+| `app` | `APP` | `apps/ApiDemos-debug.apk`, `bs://<hash>` o `ApiDemos` |
+| `bs.buildName` | `BS_BUILD_NAME` | `gh-42` |
 
-2. **Install Xcode** and configure the iOS Simulator.
+Las credenciales de BrowserStack solo se leen de `BROWSERSTACK_USERNAME` y `BROWSERSTACK_ACCESS_KEY`. No van en ningún fichero del repositorio.
 
-3. **Create an iOS test class** with iOS-specific capabilities:
-   ```java
-   caps.setCapability("platformName", "iOS");
-   caps.setCapability("appium:automationName", "XCUITest");
-   caps.setCapability("appium:deviceName", "iPhone 16");
-   ```
+## Informes
 
-4. **Use the same Task/Question classes** — only the `Target` locators change per platform.
+Al terminar `androidTest` se genera el informe de Serenity en `target/site/serenity/index.html`, con cada paso del actor y capturas de pantalla.
+En GitHub Actions se publica como artefacto (`serenity-report-api-34`), junto con los resultados JUnit y el log de Appium.
 
-## Key Files
+## Integración continua
 
-| File | Purpose |
-|---|---|
-| `build.gradle` | Build configuration with Serenity BOM, Appium Client, JUnit 5 |
-| `appium.config.json` | Appium 2.x capabilities configuration |
-| `src/test/java/com/appium/AppTest.java` | Entry point test class |
-| `src/test/java/com/appium/tasks/PerformSum.java` | Task defining the "perform sum" action |
-| `src/test/java/com/appium/ui/CalculatorPage.java` | UI element definitions (locators) |
-| `src/test/java/com/appium/questions/TheResult.java` | Question for result verification |
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| `ci.yml` | push a `master`, PR, manual | Comprueba formato, tests unitarios y de arquitectura; después levanta un emulador Android API 34, arranca Appium 4 y ejecuta los E2E |
+| `browserstack.yml` | push a `master`, PR, manual (con dispositivo y versión a elegir) | Sube el APK y ejecuta los E2E en un dispositivo real. Se omite si el repositorio no tiene los secretos `BROWSERSTACK_USERNAME` y `BROWSERSTACK_ACCESS_KEY` |
 
-## Migration Notes
+## Añadir un test nuevo
 
-This project was modernized from:
-- Gradle 4.3 → Gradle 8.5
-- Serenity BDD 2.0.x → Serenity BDD 5.3.9
-- JUnit 4 → JUnit 5
-- `jcenter()` → `mavenCentral()`
-- Old Eclipse project files → Gradle-only
-- Legacy `@Managed`, `@SerenityTest` annotations → Modern JUnit 5 + Screenplay API
+Las reglas completas están en [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
 
-## License
-
-Apache License 2.0
+1. Localizadores de la pantalla en `screens/` (preferir `AppiumBy.accessibilityId` o `AppiumBy.id`).
+2. Acciones del usuario como `Task` en `tasks/`; si necesitas un gesto o comando nativo, una `Interaction` en `interactions/`.
+3. Verificaciones como `Question` en `questions/`.
+4. Una clase en `tests/` que extienda `MobileTest`, con etiqueta `smoke` o `regression` y estructura Given / When / Then.
