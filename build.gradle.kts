@@ -69,5 +69,12 @@ tasks.register<Test>("androidTest") {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("android") }
     outputs.upToDateWhen { false }
+    // Borra resultados de Serenity de ejecuciones anteriores para que el informe solo muestre esta.
+    doFirst { delete(layout.projectDirectory.dir("target/site/serenity")) }
     finalizedBy(tasks.named("aggregate"))
+}
+
+// El informe se regenera siempre (si no, Gradle puede dejar un HTML antiguo marcado como UP-TO-DATE).
+tasks.named("aggregate") {
+    outputs.upToDateWhen { false }
 }
