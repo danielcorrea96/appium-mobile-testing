@@ -1,0 +1,78 @@
+name: BrowserStack
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Dispositivo de BrowserStack
+        required: false
+        default: Google Pixel 8
+      platformVersion:
+        description: Versión de Android
+        required: false
+        default: '14.0'
+
+concurrency:
+  group: browserstack-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  browserstack:
+    name: E2E Android en BrowserStack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+      # TestConfig lee DEVICE_NAME, PLATFORM_VERSION y BS_BUILD_NAME del entorno.
+      DEVICE_NAME: ${{ inputs.device || 'Google Pixel 8' }}
+      PLATFORM_VERSION: ${{ inputs.platformVersion || '14.0' }}
+      BS_BUILD_NAME: gh-${{ github.run_number }}
+    steps:
+      - name: Comprobar credenciales
+        id: creds
+        run: |
+          if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
+            echo "::warning::Sin secretos BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY: se omite la ejecución en BrowserStack."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.creds.outputs.enabled == 'true'
+
+      - uses: actions/setup-java@v5
+        if: steps.creds.outputs.enabled == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.creds.outputs.enabled == 'true'
+
+      - name: Subir APK a BrowserStack
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          ./scripts/download-app.sh
+          ./scripts/upload-browserstack.sh
+
+      - name: Ejecutar tests en BrowserStack
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          ./gradlew androidTest -Dexecution=browserstack -Dapp=ApiDemos
+
+      - name: Publicar informe Serenity
+        if: always() && steps.creds.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: serenity-report-browserstack
+          path: target/site/serenity/
+          retention-days: 14
+          if-no-files-found: ignore
